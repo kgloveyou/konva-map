@@ -1,0 +1,30 @@
+.status-bar {
+  height: 32px;
+  background: #fff;
+  border-top: 1px solid #e8e8e8;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 16px;
+  font-size: 12px;
+  color: #333;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.status-label {
+  color: #1890ff;
+  font-weight: 500;
+}
+
+.status-error {
+  color: #ff4d4f !important;
+}
+
+.status-warning {
+  color: #ff9800 !important;
+}

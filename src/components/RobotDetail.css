@@ -1,0 +1,65 @@
+.robot-detail-modal .ant-modal-header {
+  padding-bottom: 0;
+}
+
+.robot-detail-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.robot-detail-descriptions .ant-descriptions-item-label {
+  color: #666;
+  width: 60px;
+}
+
+.robot-detail-descriptions .ant-descriptions-item-content {
+  font-weight: 500;
+}
+
+.robot-alarms {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.robot-alarm-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.alarm-message {
+  color: #333;
+}
+
+.robot-task {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.task-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task-title {
+  font-weight: 500;
+  color: #333;
+}
+
+.task-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #666;
+  font-size: 13px;
+}
+
+.task-progress {
+  color: #999;
+}
