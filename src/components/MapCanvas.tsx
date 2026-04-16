@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Stage, Layer, Image as KonvaImage } from 'react-konva';
 import type { KonvaEventObject } from 'konva/lib/Node';
+import type { Stage as KonvaStage } from 'konva/lib/Stage';
 import RobotComponent from './Robot';
 import RouteLine from './RouteLine';
 import EquipmentZone from './EquipmentZone';
@@ -23,6 +24,11 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
   equipmentZones,
   onRobotAction,
 }) => {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<KonvaStage>(null);
+  const initialFitDone = useRef(false);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
   const [contextMenu, setContextMenu] = useState<{
     x: number;
     y: number;
@@ -37,12 +43,43 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
 
   const [mapImage, setMapImage] = useState<HTMLImageElement | null>(null);
 
+  // 监听容器尺寸变化
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    };
+
+    updateSize();
+
+    const ro = new ResizeObserver(updateSize);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   // 加载底图
-  React.useEffect(() => {
+  useEffect(() => {
     const img = new Image();
     img.src = mapConfig.imageUrl;
     img.onload = () => setMapImage(img);
   }, [mapConfig.imageUrl]);
+
+  // 初始适配：让地图在容器中居中并完整显示
+  useEffect(() => {
+    if (mapImage && size.width > 0 && size.height > 0 && !initialFitDone.current) {
+      const stage = stageRef.current;
+      if (!stage) return;
+      const scale = Math.min(size.width / mapConfig.width, size.height / mapConfig.height);
+      const x = (size.width - mapConfig.width * scale) / 2;
+      const y = (size.height - mapConfig.height * scale) / 2;
+      stage.scale({ x: scale, y: scale });
+      stage.position({ x, y });
+      stage.batchDraw();
+      initialFitDone.current = true;
+    }
+  }, [mapImage, size.width, size.height, mapConfig.width, mapConfig.height]);
 
   const handleRobotContextMenu = (e: KonvaEventObject<MouseEvent>, robot: Robot) => {
     e.evt.preventDefault();
@@ -70,41 +107,44 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
     setDetailModal({ robot: null, visible: false });
   };
 
+  const handleWheel = (e: KonvaEventObject<WheelEvent>) => {
+    e.evt.preventDefault();
+    const stage = stageRef.current;
+    if (!stage) return;
+
+    const scaleBy = 1.05;
+    const oldScale = stage.scaleX();
+    const oldX = stage.x();
+    const oldY = stage.y();
+    const pointer = stage.getPointerPosition();
+    if (!pointer) return;
+
+    const mousePointTo = {
+      x: (pointer.x - oldX) / oldScale,
+      y: (pointer.y - oldY) / oldScale,
+    };
+
+    const newScale = e.evt.deltaY < 0 ? oldScale * scaleBy : oldScale / scaleBy;
+
+    stage.scale({ x: newScale, y: newScale });
+    stage.position({
+      x: pointer.x - mousePointTo.x * newScale,
+      y: pointer.y - mousePointTo.y * newScale,
+    });
+    stage.batchDraw();
+  };
+
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
+    <div ref={containerRef} style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Stage
-        width={mapConfig.width}
-        height={mapConfig.height}
+        ref={stageRef}
+        width={Math.max(size.width, 1)}
+        height={Math.max(size.height, 1)}
         draggable
         onContextMenu={(e) => {
           e.evt.preventDefault();
         }}
-        onDragEnd={() => {
-          // 拖拽结束处理
-        }}
-        onWheel={(e) => {
-          e.evt.preventDefault();
-          const scaleBy = 1.05;
-          const stage = e.target.getStage()!;
-          const oldScale = stage.scaleX();
-          const pointer = stage.getPointerPosition()!;
-
-          const mousePointTo = {
-            x: (pointer.x - stage.x()) / oldScale,
-            y: (pointer.y - stage.y()) / oldScale,
-          };
-
-          const newScale = e.evt.deltaY < 0 ? oldScale * scaleBy : oldScale / scaleBy;
-
-          stage.scale({ x: newScale, y: newScale });
-
-          const newPos = {
-            x: pointer.x - mousePointTo.x * newScale,
-            y: pointer.y - mousePointTo.y * newScale,
-          };
-
-          stage.position(newPos);
-        }}
+        onWheel={handleWheel}
       >
         <Layer>
           {/* 底图 */}
@@ -113,6 +153,7 @@ const MapCanvas: React.FC<MapCanvasProps> = ({
               image={mapImage}
               width={mapConfig.width}
               height={mapConfig.height}
+              listening={false}
             />
           )}
 
